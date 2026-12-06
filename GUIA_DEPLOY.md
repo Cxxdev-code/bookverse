@@ -1,35 +1,46 @@
-# BookVerse – recriar os servidores
+# Guia de deploy — BookVerse na VPS
 
-## Ordem certa
-1. API + banco no Render  →  2. Front na Vercel  →  3. Ligar os dois (CORS)
+O BookVerse roda numa VPS Linux (Ubuntu 24.04) com Docker Compose. A mesma VPS hospeda outros projetos; um único **Caddy** recebe todo o tráfego (portas 80/443) e encaminha cada domínio para o projeto certo.
 
-## 1) Render (API + Postgres)
-1. Suba este projeto atualizado para o GitHub (`render.yaml` na raiz).
-2. Render > **New > Blueprint** > escolha o repositório `bookverse`.
-3. Preencha quando ele pedir:
-   - `BOOKVERSE_ADMIN_EMAIL` → seu e-mail de admin
-   - `BOOKVERSE_ADMIN_SENHA` → uma senha forte
-   - `BOOKVERSE_CORS_ORIGINS` → por enquanto `https://localhost` (ajusta no passo 3)
-4. Clique em **Apply**. Aguarde o deploy (primeiro build leva alguns minutos).
-5. Teste no navegador: `https://SUA-API.onrender.com/actuator/health`
-   Deve responder `{"status":"UP"}`.
-6. Anote a URL da API (ex.: `https://bookverse-api.onrender.com`).
+## Como está montado
 
-## 2) Vercel (front)
-1. Vercel > **Add New > Project** > repositório `bookverse`.
-2. **Root Directory:** `frontend`
-3. Em **Environment Variables** crie:
-   `BOOKVERSE_API_URL` = `https://SUA-API.onrender.com/api`   (com `/api` no final)
-4. Deploy. Anote a URL do site (ex.: `https://bookverse-xyz.vercel.app`).
+| Parte | Onde fica na VPS | O que faz |
+|---|---|---|
+| API Spring Boot | container `bookverse-api` | Regras de negócio, JWT, Flyway |
+| PostgreSQL 18 | container `banco` (volume `dados-banco`) | Dados persistentes |
+| Front-end | `/opt/sites/bookverse/frontend` | HTML + JavaScript estático |
+| Regra do Caddy | `/opt/sites/bookverse/site.caddy` | Domínio, HTTPS, `/api` → API |
+| Segredos | `/opt/bookverse/deploy/.env` | Senha do banco, chave JWT, admin |
 
-## 3) Ligar os dois (CORS)
-No Render > bookverse-api > Environment, edite:
-`BOOKVERSE_CORS_ORIGINS` = `https://bookverse-xyz.vercel.app`
-(vários separados por vírgula; aceita `https://*.vercel.app`). Salve – ele reinicia.
+Endereço: **https://bookverse.189-24-38-121.sslip.io** (o sslip.io resolve o IP direto no nome, sem precisar comprar domínio).
 
-## Se der erro
-- `ERR_CONNECTION_REFUSED ... localhost` → o site está com versão/cache antigo. Faça novo deploy na
-  Vercel e abra com Ctrl+Shift+R (ou aba anônima).
-- `CORS` no console → `BOOKVERSE_CORS_ORIGINS` não tem exatamente a URL do site (sem `/` no final).
-- Primeira requisição demora ~1 min → plano gratuito do Render "dorme"; é normal.
-- API caiu do nada → no plano gratuito o Postgres do Render expira (cerca de 30 dias). Crie outro banco.
+## Publicar uma nova versão
+
+Do seu computador (Git Bash), na raiz do repositório:
+
+```bash
+./deploy/publicar.sh 189.24.38.121
+```
+
+O script empacota `backend`, `deploy` e `frontend`, envia para a VPS, recompila a API e atualiza o site. Na **primeira** publicação ele também gera o `.env` com senhas aleatórias.
+
+## Comandos úteis (depois de entrar na VPS por SSH)
+
+```bash
+ssh -i ~/.ssh/conde_vps root@189.24.38.121
+cd /opt/bookverse/deploy
+```
+
+| Para | Comando |
+|---|---|
+| Ver os containers | `docker compose ps` |
+| Ver os logs da API | `docker compose logs --tail 100 api` |
+| Reiniciar a API | `docker compose restart api` |
+| Ver a senha do administrador | `grep ADMIN /opt/bookverse/deploy/.env` |
+| Backup do banco | `docker compose exec -T banco pg_dump -U bookverse bookverse > backup.sql` |
+
+## Problemas comuns
+
+- **Site abre, mas dá erro ao carregar livros:** veja `docker compose logs api`. Se a API ainda estiver subindo, aguarde ~30 s.
+- **Certificado HTTPS não sai:** confira se as portas 80 e 443 estão liberadas no firewall (`ufw status`).
+- **Mudei o front-end e não apareceu:** o navegador guarda cache; recarregue com Ctrl+Shift+R.

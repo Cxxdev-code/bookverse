@@ -24,9 +24,9 @@
 </p>
 
 <p align="center">
-  <b>🔗 Acesse o projeto no ar:</b> <a href="https://frontend-ivory-ten-56.vercel.app">frontend-ivory-ten-56.vercel.app</a>
+  <b>🔗 Acesse o projeto no ar:</b> <a href="https://bookverse.189-24-38-121.sslip.io">bookverse.189-24-38-121.sslip.io</a>
   <br />
-  <sub>API hospedada no Render (plano gratuito: a primeira requisição pode levar ~1 min para "acordar")</sub>
+  <sub>Hospedado em VPS Linux com Docker Compose, PostgreSQL e HTTPS automático (Caddy)</sub>
 </p>
 
 ---
@@ -236,16 +236,25 @@ BOOKVERSE_CORS_ORIGINS=https://seu-dominio.com
 
 ## Publicação
 
-O repositório está configurado para publicar o front-end no **Vercel** e a API no **Render**, com PostgreSQL persistente. Essa separação é necessária porque o front-end é estático, enquanto a API Java precisa ficar em execução e gravar dados em um banco gerenciado.
+O BookVerse roda numa **VPS Linux** (Ubuntu) com **Docker Compose**:
 
-Na primeira publicação, as migrações carregam os livros, autores e categorias atuais do catálogo local. Contas de usuários, senhas e tokens não são copiados para o ambiente público; o administrador de produção é criado pelas variáveis seguras configuradas no Render.
+```
+navegador ──HTTPS──► Caddy ──► /api/* ──► API Spring Boot (container) ──► PostgreSQL (container)
+                        └────► demais caminhos ──► front-end estático (HTML + JS)
+```
 
-1. No Render, importe o repositório como **Blueprint**. O arquivo `render.yaml` cria a API e o banco PostgreSQL, e solicita as variáveis administrativas e a origem permitida no CORS.
-2. Após a API estar disponível, copie seu endereço seguido de `/api`, por exemplo `https://bookverse-api.onrender.com/api`.
-3. No Vercel, importe o mesmo repositório, selecione `frontend` como **Root Directory** e cadastre `BOOKVERSE_API_URL` com a URL da etapa anterior.
-4. Copie a URL final do Vercel para `BOOKVERSE_CORS_ORIGINS` no Render e faça uma nova publicação da API.
+- **API e banco** em containers próprios (`deploy/docker-compose.yml`), com o banco em volume persistente.
+- **Caddy** entrega o front-end, repassa `/api` para a API e emite o certificado HTTPS sozinho (Let's Encrypt).
+- Front-end e API ficam **no mesmo endereço**, então o navegador não precisa de CORS.
+- Na primeira publicação, as migrações do Flyway criam as tabelas e carregam o catálogo. O administrador é criado a partir das variáveis do `.env` da VPS.
 
-As variáveis sensíveis nunca são versionadas. O banco gratuito do Render é adequado para demonstração de portfólio, mas expira após 30 dias; para uma aplicação permanente, escolha um plano com persistência contínua.
+Para publicar uma nova versão (do seu computador, com Git Bash):
+
+```bash
+./deploy/publicar.sh IP_DA_VPS
+```
+
+As senhas (banco, chave JWT e administrador) são geradas na própria VPS na primeira publicação e ficam só em `/opt/bookverse/deploy/.env`; nunca são versionadas. Detalhes e comandos úteis: [GUIA_DEPLOY.md](GUIA_DEPLOY.md).
 
 ## Leitura por PDF ou link externo
 

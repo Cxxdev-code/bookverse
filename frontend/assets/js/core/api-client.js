@@ -1,7 +1,8 @@
 import { limparSessao, obterToken } from "./session.js?v=deploy-20261114-2";
 import { API_URL_CONFIGURADA } from "./api-config.js?v=deploy-20261114-2";
 
-const API_PRODUCAO = "https://bookverse-api-2.onrender.com/api";
+// Em produção, o site e a API ficam no mesmo endereço (a VPS repassa /api para a API).
+const API_PRODUCAO = "/api";
 const rodandoLocal = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const configuradaApontaParaLocal = /localhost|127\.0\.0\.1/.test(API_URL_CONFIGURADA);
 
