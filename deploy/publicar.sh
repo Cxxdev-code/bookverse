@@ -9,12 +9,9 @@ RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 DOMINIO="bookverse.${IP//./-}.sslip.io"
 TMP="$(mktemp -d)"
 
-echo "==> Preparando o front-end (API no mesmo endereço: /api)"
-cp -r "$RAIZ/frontend" "$TMP/frontend"
-(cd "$TMP/frontend" && BOOKVERSE_API_URL=/api node scripts/gerar-config-api.mjs)
-
+# O front-end já vem com API_URL_CONFIGURADA = "/api" (mesmo endereço da API).
 echo "==> Empacotando"
-tar -czf "$TMP/bookverse.tar.gz" -C "$RAIZ" backend deploy -C "$TMP" frontend
+tar -czf "$TMP/bookverse.tar.gz" -C "$RAIZ" backend deploy frontend
 scp -i "$CHAVE" -o StrictHostKeyChecking=accept-new "$TMP/bookverse.tar.gz" "root@$IP:/tmp/bookverse.tar.gz"
 
 echo "==> Atualizando a VPS"

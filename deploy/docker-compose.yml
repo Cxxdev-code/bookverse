@@ -1,5 +1,10 @@
 # BookVerse na VPS: banco próprio + API. O site (HTML/JS) é servido pelo Caddy
 # que já roda na VPS (projeto conde-transparente), pelo arquivo site.caddy.
+#
+# "name" fixo: sem ele o Compose usaria o nome da pasta ("deploy"), o mesmo do
+# conde-transparente, e os dois projetos se misturariam.
+name: bookverse
+
 services:
   banco:
     image: postgres:18
