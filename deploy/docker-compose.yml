@@ -21,7 +21,9 @@ services:
       timeout: 5s
       retries: 20
 
-  api:
+  # Nome único na rede compartilhada com o Caddy: "api" já é o serviço do
+  # conde-transparente, e o mesmo nome faria o Caddy misturar as duas APIs.
+  bookverse-api:
     build: ../backend
     container_name: bookverse-api
     restart: unless-stopped
