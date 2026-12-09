@@ -34,13 +34,13 @@ cd /opt/bookverse/deploy
 | Para | Comando |
 |---|---|
 | Ver os containers | `docker compose ps` |
-| Ver os logs da API | `docker compose logs --tail 100 api` |
-| Reiniciar a API | `docker compose restart api` |
+| Ver os logs da API | `docker compose logs --tail 100 bookverse-api` |
+| Reiniciar a API | `docker compose restart bookverse-api` |
 | Ver a senha do administrador | `grep ADMIN /opt/bookverse/deploy/.env` |
 | Backup do banco | `docker compose exec -T banco pg_dump -U bookverse bookverse > backup.sql` |
 
 ## Problemas comuns
 
-- **Site abre, mas dá erro ao carregar livros:** veja `docker compose logs api`. Se a API ainda estiver subindo, aguarde ~30 s.
+- **Site abre, mas dá erro ao carregar livros:** veja `docker compose logs bookverse-api`. Se a API ainda estiver subindo, aguarde ~30 s.
 - **Certificado HTTPS não sai:** confira se as portas 80 e 443 estão liberadas no firewall (`ufw status`).
 - **Mudei o front-end e não apareceu:** o navegador guarda cache; recarregue com Ctrl+Shift+R.
